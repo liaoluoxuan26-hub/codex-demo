@@ -14,7 +14,8 @@ from .service import BookIntelligenceService
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.book_client = PublicBookClient()
-    app.state.store = ReportStore(os.getenv("DATABASE_PATH", "data/books.db"))
+    default_database = "/tmp/books.db" if os.getenv("VERCEL") else "data/books.db"
+    app.state.store = ReportStore(os.getenv("DATABASE_PATH", default_database))
     yield
     await app.state.book_client.close()
 
@@ -62,11 +63,16 @@ async def get_report(report_id: int):
 @app.get("/api/reports/{report_id}/export.md")
 async def export_markdown(report_id: int):
     report = load_report(report_id)
-    return Response(report["markdown"], media_type="text/markdown; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="book-report-{report_id}.md"'})
+    return Response(
+        report["markdown"],
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="book-report-{report_id}.md"'},
+    )
 
 
 @app.get("/api/reports/{report_id}/export.json")
 async def export_json(report_id: int):
-    return JSONResponse(load_report(report_id), headers={"Content-Disposition": f'attachment; filename="book-report-{report_id}.json"'})
-
+    return JSONResponse(
+        load_report(report_id),
+        headers={"Content-Disposition": f'attachment; filename="book-report-{report_id}.json"'},
+    )
